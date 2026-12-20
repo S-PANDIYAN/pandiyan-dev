@@ -1,24 +1,101 @@
-# Paper Trail
+# Paper Trail — Portfolio
 
-Next.js App Router portfolio. Use Node 22.17 or newer. Run `npm ci` and `npm run dev`, then open http://localhost:3000. Use `npm run lint`, `npm run build` and `npm start` for production.
+A tactile, editorial-style developer portfolio built with **Next.js App Router**, **React**, **TypeScript**, **Tailwind CSS**, **GSAP**, and **Motion**.
 
-## Content
+---
 
-- Edit `src/data/profile.ts` for identity, availability, destination email, skills and milestones. Confirm availability and public contact details before launch. The postcard defaults to preparing a mailto draft.
-- Edit `src/data/projects.ts` for verified case studies, GitHub URLs, and the three titles per resume filter. Keep the first four projects as the homepage stack. Illustrations are cover art, not application screenshots.
-- Replace `public/portrait.webp` with a grayscale transparent torn-paper cutout (1680 x 1498). Keep room on the upper left for tape. `public/about.webp` is a 3:4 portrait. Keep originals outside public. The mountain image is adapted from https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600 (https://unsplash.com/license).
-- `node --experimental-strip-types resume.mjs` regenerates `public/resume.pdf` from personal data using installed Google Chrome. Alternatively replace that file with a reviewed public PDF.
+## Features
 
-## Optional direct email
+- **Hero Poster:** Canvas-fitted display typography, GSAP entrance and scroll-triggered animations, mouse parallax, and a draggable/keyboard-accessible 4-card project stack (`src/components/Hero.tsx`).
+- **About Scrapbook:** Interactive 3D page-flip card switching between bio and personal interests (`src/components/Chapters.tsx`).
+- **Draggable Skills Board:** Interactive sticker toolbox with drag constraints, layout reset, and accessible live-region notes (`src/components/Chapters.tsx`).
+- **Selected Work & Case Studies:** Eight project case studies with custom SVG cover art, six resume-aligned role filters, and accessible `<dialog>` modals (`src/components/Projects.tsx`).
+- **Experience & Achievements:** Broadsheet-style education and project milestones alongside pinned achievement notes (`src/components/Chapters.tsx`).
+- **Postcard Contact Form:** Supports direct submission via **Web3Forms** (`NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY`) or **Resend** (`POST /api/contact`), with an automatic `mailto:` draft and webmail copy fallback (`src/components/Chapters.tsx`, `src/app/api/contact/route.ts`).
+- **Resume PDF Generator:** Generates `public/resume.pdf` directly from `src/data/profile.ts` and `src/data/projects.ts` using Google Chrome (`resume.mjs`).
 
-Verify a sending domain with Resend and create a sending-only API key. Set `RESEND_API_KEY` and `CONTACT_FROM_EMAIL` (a sender on that domain) in `.env.local` for development or in your host's private environment settings for production. Never use `NEXT_PUBLIC_` for either value. Set `SITE_URL` to the exact public origin in production. Restart the dev server or rebuild and redeploy after configuration changes: the static page enables its send button at build time, and the route needs the variables at runtime.
+---
 
-The recipient is always `profile.email`, never a browser-supplied destination. Resend acceptance is not inbox delivery. If an attempt cannot be confirmed, the original text and draft option remain available. Make a single real test submission after configuring the service and check the destination inbox and Reply-To address. The route caps outbound attempts at five per ten minutes per server process. A restart clears that quota; for a public multi-instance deployment configure a shared host-level rate limit on `POST /api/contact`. Use a Next.js host with route-handler support, not static-only hosting, for direct email.
+## Tech Stack
 
-Run `npx playwright test tests/contact.spec.ts` for isolated provider-mocked tests; no credentials or real email are used.
+- **Framework:** Next.js 16 (App Router)
+- **UI & Styling:** React 19, TypeScript, Tailwind CSS v4
+- **Animation:** GSAP (`ScrollTrigger`), Motion (`motion/react`)
+- **Typography:** `@fontsource/anton`, `@fontsource-variable/space-grotesk`, `@fontsource-variable/caveat`, `@fontsource/ibm-plex-mono`
+- **Testing & Verification:** ESLint, Playwright (`tests/contact.spec.ts`, `check.mjs`)
 
-## Checks and hosting
+---
 
-After building, run `npm run check` with Google Chrome installed and port 3198 free. This starts a temporary loopback server, checks navigation, placement and interactions, and saves ten poster screenshots in `screens/`.
+## Getting Started
 
-Set `SITE_URL` to the final HTTPS origin before building for correct robots and sitemap URLs. Import the project directory in Vercel as Next.js or deploy on a Node host using the production commands above. No database, external email service or API keys are required.
+**Prerequisites:** Node.js `22.17` or newer.
+
+```bash
+npm ci
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Next.js development server |
+| `npm run build` | Build the production application |
+| `npm start` | Start the production server |
+| `npm run lint` | Run ESLint across `src/` |
+| `npm run check` | Run multi-viewport layout & interaction checks via Playwright + Chrome (port `3198`) and save screenshots to `screens/` |
+| `npx playwright test tests/contact.spec.ts` | Run isolated, provider-mocked tests for `POST /api/contact` |
+| `node --experimental-strip-types resume.mjs` | Regenerate `public/resume.pdf` using installed Google Chrome |
+
+---
+
+## Environment Variables
+
+Create a `.env.local` file for local development, or configure these in your hosting provider's private environment settings.
+
+### Option 1: Direct Email via Web3Forms (No custom domain required)
+
+```env
+NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY=your_web3forms_access_key
+SITE_URL=http://localhost:3000
+```
+
+### Option 2: Direct Email via Resend (Requires verified domain)
+
+```env
+RESEND_API_KEY=your_resend_api_key
+CONTACT_FROM_EMAIL=contact@yourdomain.com
+SITE_URL=https://yourdomain.com
+```
+
+> **Note:** Never prefix `RESEND_API_KEY` or `CONTACT_FROM_EMAIL` with `NEXT_PUBLIC_`. If neither Web3Forms nor Resend is configured, the contact form automatically falls back to **Prepare email draft** (`mailto:` + copyable text).
+>
+> `SITE_URL` should be set to your exact public HTTPS origin in production so `robots.txt`, `sitemap.xml`, and origin checks work accurately.
+
+---
+
+## Customization
+
+- **Profile & Bio:** Edit `src/data/profile.ts` for name, role, location, availability, contact email, social links, skills, education, milestones, and achievements.
+- **Projects & Filters:** Edit `src/data/projects.ts` for case studies, GitHub links, and the three-project groupings per resume filter.
+- **Images & Resume:**
+  - `public/portrait.webp` — grayscale transparent torn-paper cutout (`1680 × 1498`), leaving space on the upper left for tape.
+  - `public/about.webp` — 3:4 portrait photo for the About scrapbook.
+  - `public/resume.pdf` — public resume downloaded from the contact section (or regenerate via `resume.mjs`).
+  - Mountain photo adapted from [Unsplash](https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600) under the [Unsplash License](https://unsplash.com/license).
+
+---
+
+## Deployment
+
+Deploy directly on **Vercel** (import the repository as a Next.js project) or any Node.js host using:
+
+```bash
+npm ci
+npm run build
+npm start
+```
+
+If using `POST /api/contact` (Resend) in a multi-instance production environment, configure a shared host-level rate limit on `POST /api/contact` (the built-in limiter caps attempts at 5 per 10 minutes per server process).
