@@ -11,7 +11,10 @@ export async function POST(request: Request) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.CONTACT_FROM_EMAIL;
   if (!key || !from) return response(503, 'unconfigured');
-  if (request.headers.get('origin') !== new URL(process.env.SITE_URL || request.url).origin) return response(403, 'origin');
+  const allowed = new Set([new URL(process.env.SITE_URL || request.url).origin]);
+  if (process.env.VERCEL_URL) allowed.add(`https://${process.env.VERCEL_URL}`);
+  if (process.env.VERCEL_BRANCH_URL) allowed.add(`https://${process.env.VERCEL_BRANCH_URL}`);
+  if (!allowed.has(request.headers.get('origin') ?? '')) return response(403, 'origin');
   if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') return response(415, 'type');
   const reader = request.body?.getReader();
   if (!reader) return response(400, 'invalid');
