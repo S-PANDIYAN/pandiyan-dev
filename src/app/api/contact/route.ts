@@ -45,6 +45,7 @@ export async function POST(request: Request) {
       body:JSON.stringify({from, to:[profile.email], reply_to:email, subject:`Portfolio postcard from ${name.trim()}`, text:`${message.trim()}\n\n${name.trim()}\n${email}`}),
     });
     if (result.ok && (await result.json())?.id) return response(202, 'accepted');
-  } catch { /* A timeout does not prove that the provider rejected the email. */ }
+    console.error('Resend rejected email:', result.status, await result.text());
+  } catch (err) { console.error('Resend request failed:', err); /* A timeout does not prove that the provider rejected the email. */ }
   return response(502, 'unconfirmed');
 }
