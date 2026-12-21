@@ -305,11 +305,19 @@ export function Contact({direct = false, web3formsKey}: {direct?: boolean; web3f
   const canSend = direct || Boolean(web3formsKey);
   const [draft, setDraft] = useState<{uri: string; text: string} | null>(null);
   const [state, setState] = useState('idle');
+  const [toast, setToast] = useState(false);
   const sending = useRef(false);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(false), 4500);
+    return () => clearTimeout(timer);
+  }, [toast]);
   async function compose(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending.current) return;
-    const form = new FormData(event.currentTarget);
+    const formEl = event.currentTarget;
+    const form = new FormData(formEl);
     const name = String(form.get("name")).trim();
     const message = String(form.get("message")).trim();
     const body = `${message}\r\n\r\n${name}\r\n${form.get("email")}`;
@@ -335,12 +343,12 @@ export function Contact({direct = false, web3formsKey}: {direct?: boolean; web3f
           }),
           signal: AbortSignal.timeout(12000),
         });
-        if (res.ok && (await res.json()).success) {setState('accepted'); return;}
+        if (res.ok && (await res.json()).success) {formEl.reset(); setState('idle'); setToast(true); return;}
         setState(res.status === 429 ? 'limited' : 'unconfirmed');
       } else {
         const res = await fetch('/api/contact', {method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({name, email, message}), signal:AbortSignal.timeout(12000)});
-        if (res.status === 202 && (await res.json()).code === 'accepted') {setState('accepted'); return;}
+        if (res.status === 202 && (await res.json()).code === 'accepted') {formEl.reset(); setState('idle'); setToast(true); return;}
         setState(res.status === 429 ? 'limited' : 'unconfirmed');
       }
     } catch {setState('unconfirmed');} finally {sending.current = false;}
@@ -392,10 +400,10 @@ export function Contact({direct = false, web3formsKey}: {direct?: boolean; web3f
                 }
               />
             </label>
-            {canSend && <button type="submit" disabled={state === 'accepted'}>{state === 'sending' ? 'Sending…' : 'Send postcard'}</button>}{' '}
+            {canSend && <button type="submit">{state === 'sending' ? 'Sending…' : 'Send postcard'}</button>}{' '}
             <button type="submit" value="draft">Prepare email draft</button>
             </fieldset>
-            <p role="status">{state === 'accepted' ? 'Accepted for sending by the email service.' : state === 'unconfirmed' ? 'Sending could not be confirmed. Your message is still here. You can use your email app instead.' : state === 'limited' ? 'Too many postcards right now. Use your email app or try again in ten minutes.' : state === 'draft' ? 'Draft ready. This draft has not been sent.' : ''}</p>
+            <p role="status" data-state={state}>{state === 'accepted' ? 'Postcard sent! Your message has been delivered.' : state === 'unconfirmed' ? 'Sending could not be confirmed. Your message is still here. You can use your email app instead.' : state === 'limited' ? 'Too many postcards right now. Use your email app or try again in ten minutes.' : state === 'draft' ? 'Draft ready. This draft has not been sent.' : ''}</p>
             {draft && <div className="ch-draft"><a href={draft.uri}>Open draft in email app ↗</a>
               <details><summary>Use webmail instead</summary>
                 <label>Copy this into a new email<textarea readOnly value={draft.text} rows={5} onFocus={e => e.currentTarget.select()} /></label>
@@ -417,6 +425,24 @@ export function Contact({direct = false, web3formsKey}: {direct?: boolean; web3f
           <a href="#top">Back to top ↑</a>
         </div>
       </div>
+      {toast && (
+        <motion.div
+          className="ch-toast"
+          role="status"
+          aria-live="polite"
+          initial={reduce ? false : {opacity: 0, y: 18, scale: 0.96}}
+          animate={{opacity: 1, y: 0, scale: 1}}
+        >
+          <span>✓</span>
+          <div>
+            <strong>Email sent!</strong>
+            <small>Thanks for reaching out — I’ll reply soon.</small>
+          </div>
+          <button type="button" aria-label="Dismiss notification" onClick={() => setToast(false)}>
+            ×
+          </button>
+        </motion.div>
+      )}
     </section>
   );
 }
