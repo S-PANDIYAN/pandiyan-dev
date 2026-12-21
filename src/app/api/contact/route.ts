@@ -14,6 +14,7 @@ export async function POST(request: Request) {
   const allowed = new Set([new URL(process.env.SITE_URL || request.url).origin]);
   if (process.env.VERCEL_URL) allowed.add(`https://${process.env.VERCEL_URL}`);
   if (process.env.VERCEL_BRANCH_URL) allowed.add(`https://${process.env.VERCEL_BRANCH_URL}`);
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) allowed.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
   if (!allowed.has(request.headers.get('origin') ?? '')) return response(403, 'origin');
   if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') return response(415, 'type');
   const reader = request.body?.getReader();
